@@ -1,0 +1,56 @@
+Сборка образа:
+bash
+docker build -t saucedemo .
+-------------------------------------------------------------------
+Запуск тестов:
+bash
+docker run --rm saucedemo
+-------------------------------------------------------------------
+Для других браузеров:
+bash
+# Firefox
+docker run --rm saucedemo mvn clean test -Dbrowser=firefox -Dheadless=true
+---
+# Edge
+docker run --rm saucedemo mvn clean test -Dbrowser=edge -Dheadless=true
+Проект готов к запуску через Docker в headless-режиме.
+-------------------------------------------------------------------
+В текущей конфигурации браузер запускается в headless-режиме (без графического интерфейса) внутри контейнера.
+Вы не увидите визуальное открытие браузера.
+Если вы хотите видеть браузер визуально, то необходимо запускать тесты локально (без Docker)
+bash
+mvn clean test
+-------------------------------------------------------------------
+Запуск с сохранением отчетов:Для отладки в headless-режиме есть несколько способов:
+1. Surefire отчеты (уже есть)
+bash
+docker run --rm -v C:\Users\Alex\IdeaProjects\saucedemo\reports:/app/target/surefire-reports saucedemo
+В папке reports будут XML-файлы с детальными стек-трейсами ошибок.
+
+2. Добавить скриншоты при ошибках
+Добавьте в проект код для сохранения скриншотов при падении тестов. Например, в hooks или listener:
+java
+@After
+public void tearDown(Scenario scenario) {
+    if (scenario.isFailed()) {
+        File screenshot = ((TakesScreenshot) DriverManager.getDriver()).getScreenshotAs(OutputType.FILE);
+        // Сохранить скриншот
+    }
+    DriverManager.closeDriver();
+}
+3. Видео выполнения тестов
+Можно добавить запись видео в Dockerfile с помощью инструментов вроде ffmpeg или использовать Selenium Grid с видео.
+
+4. Локальный запуск для отладки
+Самый простой способ - запустить тесты локально без Docker:
+bash
+mvn clean test
+Браузер откроется визуально, вы увидите где упало.
+
+5. Подробные логи Selenium
+Добавить логирование в код:
+java
+WebDriverManager.chromedriver().setup();
+ChromeOptions options = new ChromeOptions();
+options.setCapability("goog:loggingPrefs", Map.of("performance", "ALL"));
+Рекомендация: Используйте локальный запуск для отладки, Docker - для CI/CD и финальных прогонов.
